@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Quarry Pro - Eng Marco Demitry</title>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0f172a">
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#020617,#0f172a);
+color:#fff;
+direction:rtl;
+text-align:center;
+}
+
+/* Splash */
+#splash{
+position:fixed;
+width:100%;
+height:100%;
+background:#020617;
+display:flex;
+justify-content:center;
+align-items:center;
+z-index:9999;
+}
+#splash img{width:200px}
+
+/* Header */
+header img{width:110px;margin-top:10px}
+
+/* Cards */
+.card{
+background:#1e293b;
+margin:10px;
+padding:15px;
+border-radius:12px;
+}
+
+/* Inputs */
+input,button{
+width:100%;
+padding:10px;
+margin:5px 0;
+border-radius:8px;
+border:none;
+}
+
+button{
+background:#38bdf8;
+font-weight:bold;
+}
+
+.result{
+color:#38bdf8;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="splash">
+<img src="./logo.png">
+</div>
+
+<div id="app" style="display:none;">
+
+<header>
+<img src="./logo.png">
+<h2>Quarry Pro</h2>
+</header>
+
+<!-- التكشيف -->
+<div class="card">
+<h3>حساب التكشيف</h3>
+<input id="area" placeholder="المساحة">
+<input id="depth" placeholder="العمق (سم)">
+<input id="density" placeholder="الكثافة (1.5)">
+<button onclick="calcTonnage()">احسب</button>
+<p id="tonnage" class="result"></p>
+</div>
+
+<!-- المشون -->
+<div class="card">
+<h3>حساب المشون</h3>
+<input id="length" placeholder="الطول">
+<input id="width" placeholder="العرض">
+<input id="height" placeholder="الارتفاع">
+<input id="pileDensity" placeholder="الكثافة (1.6)">
+<button onclick="calcPile()">احسب</button>
+<p id="pileResult" class="result"></p>
+</div>
+
+<!-- متر مكعب -->
+<div class="card">
+<h3>حساب بالمتر المكعب</h3>
+<input id="m3Area" placeholder="المساحة">
+<input id="m3Depth" placeholder="العمق (سم)">
+<button onclick="calcM3()">احسب</button>
+<p id="m3Result" class="result"></p>
+</div>
+
+<!-- العروق -->
+<div class="card">
+<h3>حساب العروق والشوائب</h3>
+<input id="veinLength" placeholder="الطول">
+<input id="veinWidth" placeholder="السمك">
+<input id="veinDepth" placeholder="العمق">
+<input id="veinDensity" placeholder="الكثافة (2.2)">
+<button onclick="calcVein()">احسب</button>
+<p id="veinResult" class="result"></p>
+</div>
+
+<!-- المقاول -->
+<div class="card">
+<h3>حساب المقاول</h3>
+<input id="contractorPrice" placeholder="سعر الطن" value="42.5">
+<button onclick="calcContractor()">احسب</button>
+<p id="contractorResult" class="result"></p>
+</div>
+
+<!-- التقرير -->
+<div class="card">
+<h3>التقرير اليومي</h3>
+<button onclick="saveReport()">حفظ التقرير</button>
+<button onclick="showReports()">عرض التقارير</button>
+<div id="reports"></div>
+</div>
+
+</div>
+
+<script>
+
+// Splash
+setTimeout(()=>{
+document.getElementById("splash").style.display="none";
+document.getElementById("app").style.display="block";
+},2000);
+
+// الحسابات
+function calcTonnage(){
+let a=area.value,d=depth.value,den=density.value||1.5;
+let res=a*(d/100)*den;
+tonnage.innerHTML="الناتج: "+res.toFixed(2)+" طن";
+return res;
+}
+
+function calcPile(){
+let v=length.value*width.value*height.value*0.5;
+let t=v*(pileDensity.value||1.6);
+pileResult.innerHTML="الناتج: "+t.toFixed(2)+" طن";
+return t;
+}
+
+function calcM3(){
+let v=m3Area.value*(m3Depth.value/100);
+m3Result.innerHTML="الناتج: "+v.toFixed(2)+" م³";
+return v;
+}
+
+function calcVein(){
+let v=veinLength.value*veinWidth.value*veinDepth.value;
+let t=v*(veinDensity.value||2.2);
+veinResult.innerHTML="الناتج: "+t.toFixed(2)+" طن شوائب";
+return t;
+}
+
+function calcContractor(){
+let price=contractorPrice.value||42.5;
+let total=(calcTonnage()||0)+(calcPile()||0);
+let cost=total*price;
+contractorResult.innerHTML="إجمالي المقاول: "+cost.toFixed(2)+" جنيه";
+}
+
+// تقرير
+function saveReport(){
+let report={
+date:new Date().toLocaleDateString(),
+ton:tonnage.innerText,
+pile:pileResult.innerText,
+vein:veinResult.innerText,
+contractor:contractorResult.innerText
+};
+
+let data=JSON.parse(localStorage.getItem("reports")||"[]");
+data.push(report);
+localStorage.setItem("reports",JSON.stringify(data));
+
+alert("تم الحفظ ✔");
+}
+
+function showReports(){
+let data=JSON.parse(localStorage.getItem("reports")||"[]");
+let html="";
+data.forEach(r=>{
+html+=`<div class="card">
+📅 ${r.date}<br>
+${r.ton}<br>
+${r.pile}<br>
+${r.vein}<br>
+💰 ${r.contractor}
+</div>`;
+});
+reports.innerHTML=html;
+}
+
+// SW
+if("serviceWorker" in navigator){
+navigator.serviceWorker.register("./sw.js");
+}
+
+</script>
+
+</body>
+</html>
